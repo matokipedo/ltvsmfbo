@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1 (2026-11-28)
+- Matokipedo branding footer ("Live infrastructure monitoring by Matokipedo" with the avatar) under the version footer on every screen, from the shared `mk-brand.js` snippet; it takes the footer's own colour in every theme.
+
 ## 1.0.0 (2026-11-28)
 - First Let Them Village back office, built from the house back-office template (MDFBO 1.4.0 / Triber layout): sticky header, underlined tabs, Auto / Light / Dark + Warm, View public site, version footer on every screen (sign-in, new password, no access, not connected).
 - Overview: period picker (7 days to all time), key-number tiles with change vs the previous period and daily sparkbars (click opens Trends), funding tiles (budget, secured, funders in play), highlights, top places with a Zimbabwe map, pipeline health, CSV export.
