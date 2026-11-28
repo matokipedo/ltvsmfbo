@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="app-version" content="1.0.0">
+<title>Let Them Village back office</title>
+<meta name="theme-color" content="#15110d">
+<meta name="color-scheme" content="dark light">
+<script>
+/* Appearance: follows the system (Auto), or Light / Dark. Warm tint is an optional Night-Shift-style filter. Runs before paint to avoid a flash. */
+(function () {
+  var P = 'ltvbo_', r = document.documentElement, mq = matchMedia('(prefers-color-scheme: light)');
+  function get(k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(P + k, v); } catch (e) {} }
+  function resolved() { var t = get('theme'); return t === 'light' || t === 'dark' ? t : (mq.matches ? 'light' : 'dark'); }
+  function apply() {
+    var t = get('theme'); if (t === 'light' || t === 'dark') r.setAttribute('data-theme', t); else r.removeAttribute('data-theme');
+    if (get('warm') === 'on') r.setAttribute('data-warm', ''); else r.removeAttribute('data-warm');
+    var c = resolved() === 'light' ? '#f6f1e8' : '#15110d', m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', c);
+    var lbl = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+    document.querySelectorAll('[data-theme-btn]').forEach(function (b) { b.setAttribute('aria-label', 'Appearance: ' + lbl[t === 'light' || t === 'dark' ? t : 'auto'] + '. Activate to change.'); });
+    document.querySelectorAll('[data-warm-btn]').forEach(function (b) { b.setAttribute('aria-checked', get('warm') === 'on' ? 'true' : 'false'); });
+  }
+  apply();
+  mq.addEventListener && mq.addEventListener('change', apply);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-theme-btn],[data-warm-btn]'); if (!b) return;
+    if (b.hasAttribute('data-theme-btn')) { var t = get('theme'); set('theme', t === 'light' ? 'dark' : t === 'dark' ? 'auto' : 'light'); }
+    else set('warm', get('warm') === 'on' ? 'off' : 'on');
+    apply();
+  });
+  document.addEventListener('DOMContentLoaded', function () { apply(); new MutationObserver(function () { apply(); }).observe(document.body, { childList: true, subtree: true }); });
+})();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="apple-touch-icon" href="assets/icon.svg">
+<script src="config.js?v=1.0.0"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
+<style>
+/* Let Them Village colours: thatch ochre + terracotta on dark earth. Same token names everywhere so every tab looks the same. */
+:root{color-scheme:dark light;--bg:#15110d;--panel:#1d1813;--card:#262019;--line:#3a3027;--text:#f3ece2;--muted:#b3a593;--acc:#d9822b;--acc-text:#eda25a;--onacc:#1e1206;--ok:#6cbf7d;--bad:#e0705a;--warn:#e0a83a;--bar:#d9822b;--spark:#e0a04a;--banner-bg:#2e2214;--banner-fg:#f0c88a;--hover:rgba(255,255,255,.06);--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@media (prefers-color-scheme:light){:root:not([data-theme]){color-scheme:light;--bg:#f6f1e8;--panel:#eee6d8;--card:#fffaf2;--line:#dfd2bd;--text:#2a1f14;--muted:#6b5b48;--acc-text:#8a4a0d;--ok:#2c7a45;--bad:#b3452f;--warn:#8a5a00;--bar:#b5621c;--spark:#b5621c;--banner-bg:#f7e3c6;--banner-fg:#5c3208;--hover:rgba(42,31,20,.07)}}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f1e8;--panel:#eee6d8;--card:#fffaf2;--line:#dfd2bd;--text:#2a1f14;--muted:#6b5b48;--acc-text:#8a4a0d;--ok:#2c7a45;--bad:#b3452f;--warn:#8a5a00;--bar:#b5621c;--spark:#b5621c;--banner-bg:#f7e3c6;--banner-fg:#5c3208;--hover:rgba(42,31,20,.07)}
+:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-contrast:more){:root{--muted:#d4dcd5;--line:#5a6b5f}:root[data-theme=light]{--muted:#3a443b;--line:#8a917f}}
+.tbtn{display:inline-flex;align-items:center;gap:6px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:99px;padding:6px 11px;font:600 12px/1 var(--sans);cursor:pointer}
+.tbtn:hover{border-color:var(--acc)}.tbtn .tl,.tbtn .td{display:none}
+html[data-theme=light] .tbtn .ta,html[data-theme=dark] .tbtn .ta{display:none}html[data-theme=light] .tbtn .tl{display:inline}html[data-theme=dark] .tbtn .td{display:inline}
+.tbtn[aria-checked=true]{background:#f2a65a;border-color:#f2a65a;color:#2a1a08}
+html[data-warm]::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147483000;background:rgba(255,150,50,.16);mix-blend-mode:multiply}
+@media print{html[data-warm]::after{display:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+a{color:var(--acc-text)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.hdr{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:10;flex-wrap:wrap}
+.hdr img{height:30px;border-radius:7px}.hdr b{font-weight:900;letter-spacing:.05em;font-size:18px}.hdr .tag{color:var(--muted);font-size:12px;border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.hdr .sp{flex:1}.hdr small{color:var(--muted)}
+nav{display:flex;gap:4px;padding:10px 20px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;padding:10px 14px;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--text);border-color:var(--acc);font-weight:600}
+nav .n{background:var(--acc);color:var(--onacc);border-radius:99px;font-size:11px;font-weight:700;padding:0 6px;margin-left:6px}
+main{max-width:1100px;margin:0 auto;padding:22px 20px 60px}
+h2{font-size:18px;margin:0 0 14px}h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.tw{padding:4px 8px;overflow-x:auto}
+/* Insight pages: window -> key metrics -> highlights -> sections -> ranked lists -> grey note */
+.ins .sec{margin:22px 0 8px;font-size:15px;font-weight:700}
+.ins .tiles{display:grid;gap:12px;grid-template-columns:repeat(3,1fr)}@media (max-width:640px){.ins .tiles{grid-template-columns:repeat(2,1fr)}}
+.ins .tiles.t4{grid-template-columns:repeat(4,1fr)}@media (max-width:640px){.ins .tiles.t4{grid-template-columns:repeat(2,1fr)}}
+.ins .kt{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 12px 8px;min-height:128px;display:flex;flex-direction:column}
+.ins .kt .l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ins .kt b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.ins .kt svg{margin-top:auto;width:100%;height:46px;display:block}.ins .kt svg rect{fill:var(--spark)}
+.ins .kt.na b{color:var(--muted)}.ins .kt.na .d{font-size:12px;color:var(--muted);margin-top:auto}
+.ins button.kt{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}.ins button.kt:hover,.ins button.kt:focus-visible{border-color:var(--acc)}
+.ins .life{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 10px;background:var(--banner-bg);color:var(--banner-fg)}
+.ins .ms{display:grid;gap:10px 28px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.ins .m{display:flex;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.ins .m i{flex:none;width:38px;height:38px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;background:var(--card);border:1px solid var(--line);color:var(--acc-text)}
+.ins .m small{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ins .tops{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.ins .rk{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ins .rk .n{width:18px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ins .rk .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ins .rk .v{font-variant-numeric:tabular-nums;font-weight:700}
+.ins .none{color:var(--muted);font-size:13px;padding:8px 0}
+.chg{font-size:13px;font-weight:700;color:var(--muted)}.chg.up{color:var(--ok)}.chg.dn{color:var(--bad)}
+.hbar{display:grid;grid-template-columns:minmax(120px,210px) 1fr 52px;gap:8px;align-items:center;margin:6px 0}.hbar .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .b{height:8px;background:var(--card);border-radius:4px;overflow:hidden}.hbar .b i{display:block;height:100%;background:var(--bar)}.hbar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.btn{background:var(--acc);color:var(--onacc);border:0;border-radius:8px;padding:8px 14px;font-weight:700;text-decoration:none;display:inline-block}
+.btn.sec{background:var(--card);color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn.bad{background:none;border:1px solid var(--bad);color:var(--bad);font-weight:500}
+.btn.sm{padding:4px 9px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.f{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;outline:0}.f:focus{border-color:var(--acc)}
+label.l{display:block;color:var(--muted);font-size:12px;margin:10px 0 4px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row.sp{justify-content:space-between}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:12px}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;border:1px solid var(--line);color:var(--muted)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.bad{color:var(--bad);border-color:var(--bad)}.pill.sample{color:var(--acc-text);border-style:dashed}
+.lk{background:none;border:0;color:var(--text);font:inherit;cursor:pointer;padding:0;text-align:left;text-decoration:underline dotted;text-underline-offset:3px}.lk:hover,.lk:focus-visible{color:var(--acc-text)}
+.muted{color:var(--muted)}.err{color:var(--bad)}.ok{color:var(--ok)}
+.sso{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}.sso .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-weight:600}.sso svg{flex:none}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:12px 0 4px}.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
+.idrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.idrow:last-child{border:0}.idrow b{flex:1}
+.login{max-width:380px;margin:10vh auto;padding:0 20px}.login .logo{text-align:center;margin-bottom:18px}.login .logo img{height:70px;border-radius:16px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+.mcard .mm{width:100%;height:150px;object-fit:cover;border-radius:8px;background:#000;display:block}
+.mcard .mm.none{display:grid;place-items:center;background:var(--card);color:var(--muted)}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:520px;width:calc(100% - 28px)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+@keyframes skel{0%{opacity:.45}50%{opacity:.9}100%{opacity:.45}}.skel{background:var(--card);border-radius:8px;animation:skel 1.3s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:8px;padding:9px 14px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw}#toast.show{opacity:1}
+.vfoot{text-align:center;color:var(--muted);font-size:12px;padding:24px 0 32px}
+.ins .geo{display:grid;gap:18px;grid-template-columns:minmax(160px,230px) 1fr;align-items:start}@media (max-width:720px){.ins .geo{grid-template-columns:1fr}}
+.ins .city{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.ins .city b{font-size:20px;font-variant-numeric:tabular-nums}
+.map{width:100%;max-width:520px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0}
+.map .nb{fill:var(--line);opacity:.45}.map .land{fill:color-mix(in srgb,var(--acc) 12%,var(--card));stroke:var(--muted);stroke-width:.6;stroke-opacity:.5}
+.map circle{fill:var(--acc);fill-opacity:.5;stroke:var(--acc);stroke-width:1.2}.map .plot{fill:var(--ok);stroke:var(--card);stroke-width:1}
+.dctl{gap:12px;align-items:flex-end;flex-wrap:wrap}.dctl label{display:block;font-size:12px;color:var(--muted)}.dctl select{width:auto}
+.chip{background:var(--card);color:var(--text);border:1px solid var(--acc);border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer}
+.bignum{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;margin:2px 0 10px}
+.chw{position:relative;margin:12px 0 4px}.ch{width:100%;height:auto;display:block;touch-action:pan-y}.ch .ln{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.ch .ar{fill:var(--acc);opacity:.14}.ch .gl{stroke:var(--line);stroke-width:1}.ch .ax{fill:var(--muted);font-size:10px}.ch .cur{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.tip{position:absolute;top:0;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;pointer-events:none;min-width:120px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2}.tip div{display:flex;gap:6px;align-items:center;margin-top:3px}.tip div b{margin-left:auto;padding-left:10px}.tip i,.lg i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:4px 0 12px}.lg span{display:inline-flex;gap:5px;align-items:center}
+.dt{width:100%;border-collapse:collapse;margin-top:12px}.dt th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.dt td{padding:8px;border-bottom:1px solid var(--line)}.dt .num{text-align:right;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+@media (max-width:640px){.hbar{grid-template-columns:100px 1fr 44px}table{font-size:13px}.hdr small{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"><form method="dialog" id="dlgf"><h2 id="dlgt" style="margin-bottom:6px"></h2><p class="muted" id="dlgh" style="margin:0 0 8px"></p><textarea class="f" id="dlgx" rows="5" maxlength="2000"></textarea><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn sec" value="cancel" type="submit" formnovalidate>Cancel</button><button class="btn" value="ok" type="submit" id="dlgok">Save</button></div></form></dialog>
+<script>
+(() => {
+'use strict';
+const cfg = window.LTVBO_CONFIG || {};
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = n => Number(n || 0).toLocaleString();
+const pct = (a, b) => b ? Math.round(100 * a / b) : null;
+const fmtDate = iso => iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+const ago = iso => { if (!iso) return 'never'; const s = (Date.now() - new Date(iso)) / 1000; if (s < 90) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 172800) return Math.floor(s / 3600) + ' h ago'; return Math.floor(s / 86400) + ' d ago'; };
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 3500); }
+const plain = m => {
+  m = String(m || '');
+  if (/provider is not enabled|Unsupported provider/i.test(m)) return "This sign-in option isn't switched on in Supabase yet; SIGNIN.md has the steps.";
+  if (/Signups not allowed/i.test(m)) return 'New sign-ups are switched off. Ask the owner to add you.';
+  if (/Manual linking is disabled/i.test(m)) return 'Turn on "Allow manual linking" in Supabase → Authentication → Sign In / Providers.';
+  if (/NotAllowedError|AbortError/i.test(m)) return 'The passkey prompt was closed. Nothing changed.';
+  if (/JWT expired|invalid JWT/i.test(m)) return 'Your sign-in expired. Sign out and sign in again.';
+  return m;
+};
+const msg = e => plain((e && (e.message || e.error_description)) || String(e || 'Something went wrong'));
+const app = $('#app');
+
+const DEMO = !cfg.supabaseUrl || !cfg.supabaseKey;
+if (DEMO && !/[?&]demo\b/.test(location.search)) {
+  app.innerHTML = `<div class="login"><div class="card"><h2>Not connected yet</h2><p class="muted">Open <code>config.js</code> and paste the Supabase project URL and the <b>publishable (anon)</b> key. Never paste the service_role key here.</p><p><a class="btn" href="?demo">Preview with sample data</a></p><p class="muted" style="font-size:12px">The preview uses made-up visits and enquiries (marked “sample”) and the real funder list. Nothing is saved.</p></div><footer class="vfoot">Let Them Village back office v${(document.querySelector('meta[name=app-version]') || {}).content || ''}</footer></div>`;
+  return;
+}
+let sb;
+const S = { user: null, role: null, tab: 'overview', days: 30, visits: [], enquiries: [], funders: [], last: {}, ef: { status: 'open', kind: '' }, ff: { arm: '', stage: '' } };
+const canEdit = () => S.role === 'editor' || S.role === 'owner';
+const sampleTag = r => r && r.is_sample ? ' <span class="pill sample">sample</span>' : '';
+
+/* ---------- boot ---------- */
+async function boot() {
+  if (DEMO) return demoBoot();
+  if (!window.supabase) await new Promise(r => { const t = setInterval(() => { if (window.supabase) { clearInterval(t); r(); } }, 50); setTimeout(() => { clearInterval(t); r(); }, 6000); });
+  if (!window.supabase) { app.innerHTML = `<div class="login"><div class="card err">Could not load the Supabase library. Check your connection and reload.</div><footer class="vfoot">Let Them Village back office v${esc(version())}</footer></div>`; return; }
+  sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { storageKey: 'ltvbo_auth', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const hp = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1)); S.recovery = hp.get('type') === 'recovery'; if (hp.get('error_description')) S.note = 'Sign-in failed: ' + hp.get('error_description').replace(/\+/g, ' ');
+  const { data } = await sb.auth.getSession();
+  S.user = data.session ? data.session.user : null;
+  if (hp.get('access_token') || hp.get('error_description') || hp.get('code')) history.replaceState(null, '', location.pathname);
+  sb.auth.onAuthStateChange((e, s) => { const u = s ? s.user : null; if (e === 'PASSWORD_RECOVERY') { S.recovery = true; S.user = u; renderSetPassword(); return; } if (S.recovery) return; if ((u && u.id) !== (S.user && S.user.id)) { S.user = u; start(); } });
+  start();
+}
+async function start() {
+  if (S.recovery && S.user) return renderSetPassword();
+  if (!S.user) { const n = S.note; S.note = ''; return renderLogin(n); }
+  const { data, error } = await sb.rpc('ltv_my_role');
+  S.role = !error && data ? data : null;
+  if (!S.role) return renderNoAccess(error);
+  renderShell(); app.querySelector('#main').innerHTML = '<div class="skel" style="height:120px"></div><div class="skel" style="height:220px;margin-top:14px"></div>';
+  await loadAll(); renderTab();
+}
+
+/* ---------- login / claim ---------- */
+const PROVIDERS = [
+  ['google', 'Google', '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.3 0 11.6-2.1 15.5-5.7l-7.5-5.8c-2.1 1.4-4.8 2.3-8 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>'],
+  ['apple', 'Apple', '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.63c-.03-2.7 2.2-4 2.3-4.06-1.25-1.83-3.2-2.08-3.9-2.11-1.66-.17-3.24.98-4.08.98-.85 0-2.14-.96-3.52-.93-1.81.03-3.48 1.05-4.41 2.67-1.88 3.26-.48 8.1 1.35 10.74.9 1.3 1.96 2.75 3.36 2.7 1.35-.05 1.86-.87 3.5-.87 1.63 0 2.09.87 3.52.84 1.45-.03 2.37-1.32 3.26-2.62 1.03-1.5 1.45-2.95 1.48-3.02-.03-.01-2.84-1.09-2.87-4.3zM13.7 4.6c.74-.9 1.24-2.15 1.1-3.4-1.07.04-2.37.71-3.14 1.61-.69.8-1.29 2.07-1.13 3.29 1.2.09 2.42-.61 3.17-1.5z"/></svg>'],
+  ['azure', 'Microsoft', '<svg width="18" height="18" viewBox="0 0 23 23" aria-hidden="true"><path fill="#F25022" d="M1 1h10v10H1z"/><path fill="#7FBA00" d="M12 1h10v10H12z"/><path fill="#00A4EF" d="M1 12h10v10H1z"/><path fill="#FFB900" d="M12 12h10v10H12z"/></svg>'],
+  ['custom:yahoo', 'Yahoo', '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#6001D2"/><path fill="#fff" d="M6 7h3.2l2 5 2-5H16l-4.2 9.3V20H9.600v-3.700z" transform="translate(0 -1)"/></svg>']
+];
+const provName = id => (PROVIDERS.find(p => p[0] === id) || [id, id])[1];
+const THEME_BTNS = `<button class="tbtn" data-theme-btn type="button" title="Appearance: Auto / Light / Dark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="ta">Auto</span><span class="tl">Light</span><span class="td">Dark</span></button><button class="tbtn" data-warm-btn type="button" role="switch" aria-checked="false" title="Warm night tint: softens blue light, like Night Shift"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Warm</span></button>`;
+const authRedirect = () => location.origin + location.pathname;
+async function oauthGo(provider, link) {
+  try {
+    const opts = { redirectTo: authRedirect(), skipBrowserRedirect: true };
+    const { data, error } = link ? await sb.auth.linkIdentity({ provider, options: opts }) : await sb.auth.signInWithOAuth({ provider, options: opts });
+    if (error) return msg(error);
+    const url = data && data.url; if (!url) return 'No sign-in address came back.';
+    try { const r = await fetch(url, { redirect: 'manual' }); if (r.status >= 400 && r.status < 500) { const j = await r.json().catch(() => ({})); return plain(j.msg || j.error_description || 'provider is not enabled'); } } catch (e) { /* cross-origin redirect is expected */ }
+    location.assign(url); return '';
+  } catch (e) { return msg(e); }
+}
+async function passkeySignIn() { try { const { error } = await sb.auth.signInWithPasskey(); return error ? msg(error) : ''; } catch (e) { return plain(e.name || e.message); } }
+const loginFoot = () => `<footer class="vfoot">Let Them Village back office v${esc(version())} · Let Them Cultural Village, Domboshava</footer>`;
+const logo = (title, sub) => `<div class="logo"><img src="assets/icon.svg" alt=""><h2 style="margin:8px 0 0">${title}</h2><div class="muted">${sub}</div><div style="margin-top:10px;display:flex;gap:6px;justify-content:center">${THEME_BTNS}</div></div>`;
+function renderLogin(note) {
+  app.innerHTML = `<div class="login">${logo('Let Them Village', 'Back office. Team only.')}
+  <form class="card" id="lf"><div class="sso">${PROVIDERS.map(p => `<button class="btn sec" type="button" data-sso="${p[0]}">${p[2]}Sign in with ${p[1]}</button>`).join('')}${cfg.passkeys !== false && window.PublicKeyCredential ? '<button class="btn sec" type="button" id="pk">\u{1F511} Sign in with a passkey</button>' : ''}</div><div class="or">or</div>
+  <label class="l" for="em">Email</label><input class="f" id="em" type="email" autocomplete="username" required>
+  <label class="l" for="pw">Password</label><input class="f" id="pw" type="password" autocomplete="current-password" minlength="8" required>
+  <div class="row" style="margin-top:14px"><button class="btn" id="si" type="submit">Sign in</button><button class="btn sec" id="su" type="button">Create account</button><button class="btn sec" id="fp" type="button">Forgot password?</button></div>
+  <p class="${note && note.startsWith('Sign-in failed') ? 'err' : 'muted'}" id="ln" style="margin:12px 0 0;min-height:1.4em">${esc(note || '')}</p>
+  <p class="muted" style="font-size:12px;margin:8px 0 0">First time? Sign in with email and password once, then link Google, Apple, Microsoft, Yahoo or a passkey under Settings → Sign-in methods. New accounts must be added to the team by the owner before they can see anything.</p></form>${loginFoot()}</div>`;
+  const say = (t, ok) => { $('#ln').className = ok ? 'ok' : 'err'; $('#ln').textContent = t; };
+  document.querySelectorAll('[data-sso]').forEach(b => b.onclick = async () => { b.disabled = true; const m = await oauthGo(b.dataset.sso); if (m) { say(m); b.disabled = false; } });
+  const pk = $('#pk'); if (pk) pk.onclick = async () => { pk.disabled = true; const m = await passkeySignIn(); if (m) say(m); pk.disabled = false; };
+  $('#lf').onsubmit = async e => { e.preventDefault(); const b = $('#si'); b.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#pw').value });
+    if (error) say(msg(error)); b.disabled = false; };
+  $('#fp').onclick = async () => { const email = $('#em').value.trim(); if (!email) return say('Type your email first, then press Forgot password.');
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: authRedirect() });
+    if (error) return say(msg(error)); say('If that email has an account, a reset link is on its way. Open it in this same browser.', true); };
+  $('#su').onclick = async () => { const email = $('#em').value.trim(), password = $('#pw').value; if (!email || password.length < 8) return say('Enter an email and a password of 8+ characters.');
+    const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: authRedirect() } });
+    if (error) return say(msg(error)); say(data.session ? 'Account created.' : 'Account created. Confirm the email we just sent, then sign in.', true); };
+}
+function renderSetPassword() {
+  app.innerHTML = `<div class="login">${logo('Choose a new password', esc(S.user ? S.user.email : ''))}
+  <form class="card" id="pf"><label class="l" for="p1">New password (8+ characters)</label><input class="f" id="p1" type="password" autocomplete="new-password" minlength="8" required>
+  <label class="l" for="p2">Repeat it</label><input class="f" id="p2" type="password" autocomplete="new-password" minlength="8" required>
+  <div class="row" style="margin-top:14px"><button class="btn" type="submit">Save password</button></div><p class="muted" id="pn" style="margin:12px 0 0;min-height:1.4em"></p></form>${loginFoot()}</div>`;
+  $('#pf').onsubmit = async e => { e.preventDefault(); const n = $('#pn');
+    if ($('#p1').value !== $('#p2').value) { n.className = 'err'; n.textContent = 'The two passwords do not match.'; return; }
+    const { error } = await sb.auth.updateUser({ password: $('#p1').value }); if (error) { n.className = 'err'; n.textContent = msg(error); return; }
+    S.recovery = false; toast('Password updated.'); start(); };
+}
+function renderNoAccess(err) {
+  const pub = /^https:\/\//.test(cfg.publicSiteUrl || '') ? cfg.publicSiteUrl : '';
+  app.innerHTML = `<div class="login">${logo('Let Them Village', 'Back office. Team only.')}<div class="card"><h2>Signed in as ${esc(S.user.email)}</h2><p class="muted">This account is not on the Let Them Village team yet. Ask the owner to add you under Settings → Team.</p>
+  ${err ? `<p class="err">${esc(msg(err))}</p>` : ''}
+  <div class="row">${pub ? `<a class="btn sec" href="${esc(pub)}">Open the public site</a>` : ''}<button class="btn sec" id="so">Sign out</button></div>
+  <details style="margin-top:12px"><summary class="muted">First-time setup (very first account only)</summary><div class="row" style="margin-top:8px"><button class="btn" id="claim">Claim owner</button></div>
+  <p class="muted" id="cn" style="margin-top:12px">Claiming works once, for the very first account. Afterwards switch public sign-ups off in Supabase → Authentication → Sign In / Providers.</p></details></div>${loginFoot()}</div>`;
+  $('#so').onclick = () => sb.auth.signOut();
+  $('#claim').onclick = async () => { const { data, error } = await sb.rpc('ltv_claim_first_owner');
+    if (error) { $('#cn').className = 'err'; $('#cn').textContent = msg(error); return; }
+    if (data === 'owner') { toast('You are the owner.'); start(); } else { $('#cn').className = 'err'; $('#cn').textContent = 'An owner already exists. Ask them to add you.'; } };
+}
+
+/* ---------- shell ---------- */
+
+/* ---------- domain ---------- */
+const AREAS = { huts: 'The 55 huts', amphitheatre: 'Amphitheatre', restaurant: 'Restaurant', studio: 'Music studio', rockart: 'Domboshava rock art', programmes: 'Schools & programmes', visit: 'Plan a visit', support: 'Support us', home: 'Home page' };
+const KINDS = { visit: 'Visit', booking: 'Group booking', school: 'School trip', event: 'Event / hire', partner: 'Partner or funder', volunteer: 'Volunteer', other: 'Other' };
+const LANGS = { en: 'English', sn: 'Shona', nd: 'Ndebele' };
+const STAGES = [['research', 'Research'], ['contacted', 'Contacted'], ['applying', 'Applying'], ['submitted', 'Submitted'], ['awarded', 'Awarded'], ['declined', 'Declined'], ['parked', 'Parked']];
+const stageName = k => (STAGES.find(s => s[0] === k) || [k, k])[1];
+const PROJECT = { budget: 1200000, huts: 55, heritage: [150000, 400000], enterprise: [800000, 1000000], place: 'Domboshava, Zimbabwe' };
+/* Simplified Zimbabwe outline (lon, lat), good enough for a locator map. */
+const ZW = [[25.26,-17.79],[26.0,-17.95],[27.0,-17.0],[27.8,-16.3],[28.8,-15.98],[30.3,-15.63],[31.2,-16.0],[32.0,-16.3],[32.9,-16.7],[32.85,-17.9],[33.04,-18.4],[32.7,-19.0],[32.85,-19.7],[32.5,-20.4],[32.5,-21.1],[31.3,-22.4],[30.3,-22.3],[29.4,-22.2],[29.0,-21.8],[28.0,-21.5],[27.7,-20.6],[27.0,-20.0],[26.2,-19.6],[25.9,-18.9]];
+const CITY_LL = { Harare: [31.05, -17.83], Domboshava: [31.13, -17.62], Chitungwiza: [31.08, -18.0], Bulawayo: [28.58, -20.15], Mutare: [32.67, -18.97], Gweru: [29.82, -19.45], Masvingo: [30.83, -20.07], Kwekwe: [29.81, -18.93], 'Victoria Falls': [25.84, -17.93], Bindura: [31.33, -17.3], Marondera: [31.55, -18.19] };
+const SITES = [['Village & huts', 31.13, -17.62], ['Rock art caves', 31.17, -17.59]];
+
+/* ---------- demo data (preview only) ---------- */
+function demoData() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const pick = a => a[Math.floor(rnd() * a.length)];
+  const zw = ['Harare', 'Harare', 'Harare', 'Domboshava', 'Chitungwiza', 'Bulawayo', 'Mutare', 'Gweru', 'Masvingo', 'Bindura', 'Marondera'];
+  const abroad = [['South Africa', 'Johannesburg'], ['United States', 'New York'], ['United States', 'Newark'], ['United Kingdom', 'London'], ['Botswana', 'Gaborone'], ['Zambia', 'Lusaka'], ['Germany', 'Berlin']];
+  const areas = Object.keys(AREAS), visits = [], now = Date.now();
+  for (let d = 180; d >= 0; d--) {
+    const n = Math.round(6 + 10 * rnd() + (180 - d) / 12);
+    for (let i = 0; i < n; i++) {
+      const home = rnd() < .66, ab = pick(abroad);
+      visits.push({ id: 'v' + visits.length, created_at: new Date(now - d * 864e5 - rnd() * 864e5).toISOString(), device_id: 'd' + Math.floor(rnd() * (40 + (180 - d))), area: pick(areas), lang: rnd() < .78 ? 'en' : rnd() < .7 ? 'sn' : 'nd', country: home ? 'Zimbabwe' : ab[0], city: home ? pick(zw) : ab[1], is_sample: true });
+    }
+  }
+  const names = ['Tendai M.', 'Rudo C.', 'Farai N.', 'Chipo K.', 'Tatenda G.', 'Nyasha B.', 'Kuda S.', 'Sarah L.', 'James P.', 'Amara O.'];
+  const enquiries = Array.from({ length: 46 }, (_, i) => { const k = pick(Object.keys(KINDS)); const d = Math.floor(rnd() * 170);
+    return { id: 'e' + i, created_at: new Date(now - d * 864e5).toISOString(), name: pick(names), email: 'sample' + i + '@example.org', kind: k, group_size: k === 'school' || k === 'booking' ? 10 + Math.floor(rnd() * 60) : null, preferred_date: null, message: { school: 'We would like to bring a class to see the huts and the rock art.', booking: 'Can we book the restaurant for a family gathering?', event: 'Is the amphitheatre available for a concert?', partner: 'Our foundation funds heritage projects. Who should we talk to?', volunteer: 'I can help with the music studio on weekends.', visit: 'What are the opening times?', other: 'Hello from the diaspora in New Jersey!' }[k], country: rnd() < .7 ? 'Zimbabwe' : pick(abroad)[0], status: d > 20 ? pick(['replied', 'closed', 'replied']) : pick(['new', 'new', 'replied']), reply: null, is_sample: true }; });
+  return { visits, enquiries };
+}
+async function demoBoot() {
+  S.user = { id: 'demo', email: 'preview@example.org' }; S.role = 'owner'; S.demo = true;
+  const d = demoData(); S.visits = d.visits; S.enquiries = d.enquiries;
+  try { S.funders = await (await fetch('supabase/seed/funders.json')).json(); } catch (e) { S.funders = []; }
+  S.funders = S.funders.map(f => ({ stage: 'research', ask_usd: null, awarded_usd: null, next_step: '', next_date: null, ...f }));
+  S.last = { ltv_visits: S.visits.at(-1).created_at, ltv_enquiries: S.enquiries.reduce((a, e) => a > e.created_at ? a : e.created_at, ''), ltv_funders: null };
+  renderShell(); renderTab();
+}
+
+/* ---------- shell ---------- */
+const TABS = [['overview', 'Overview'], ['trends', 'Trends'], ['places', 'Places'], ['funders', 'Funders'], ['enquiries', 'Enquiries'], ['settings', 'Settings']];
+const version = () => (document.querySelector('meta[name=app-version]') || {}).content || '';
+function renderShell() {
+  const pub = /^https:\/\//.test(cfg.publicSiteUrl || '') ? cfg.publicSiteUrl : '';
+  app.innerHTML = `<header class="hdr"><img src="assets/icon.svg" alt=""><b>LET THEM VILLAGE</b><span class="tag">back office v${esc(version())}</span>${S.demo ? '<span class="pill sample">preview · sample data</span>' : ''}<span class="sp"></span><small>${esc(S.user.email)} · ${esc(S.role)}</small>${THEME_BTNS}
+  ${pub ? `<a class="btn sec" href="${esc(pub)}" target="_blank" rel="noopener">View public site</a>` : ''}<button class="btn sec" id="so">${S.demo ? 'Leave preview' : 'Sign out'}</button></header>
+  <nav role="tablist" id="nav"></nav><main id="main"></main><footer class="vfoot">Let Them Village back office v${esc(version())} · Let Them Cultural Village, Domboshava</footer>`;
+  $('#so').onclick = () => S.demo ? location.assign(location.pathname) : sb.auth.signOut();
+  $('#nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) go(b.dataset.tab); };
+  renderNav();
+}
+function go(tab) { S.tab = tab; renderNav(); renderTab(); window.scrollTo(0, 0); }
+function renderNav() {
+  const badge = { enquiries: S.enquiries.filter(e => e.status === 'new').length };
+  $('#nav').innerHTML = TABS.map(([id, l]) => `<button role="tab" data-tab="${id}" aria-selected="${S.tab === id}">${l}${badge[id] ? `<span class="n">${badge[id]}</span>` : ''}</button>`).join('');
+}
+async function all(table, select = '*', order = 'created_at') {
+  const out = []; for (let from = 0; ; from += 1000) { const { data, error } = await sb.from(table).select(select).order(order, { ascending: true }).range(from, from + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; } return out;
+}
+async function loadAll() {
+  const [v, e, f] = await Promise.allSettled([all('ltv_visits'), all('ltv_enquiries'), all('ltv_funders', '*', 'rank')]);
+  S.visits = v.value || []; S.enquiries = e.value || []; S.funders = f.value || [];
+  S.loadErr = [v, e, f].filter(x => x.status === 'rejected').map(x => msg(x.reason)).join(' · ');
+  const last = a => a.reduce((m, r) => (r.created_at || r.updated_at || '') > m ? (r.created_at || r.updated_at) : m, '');
+  S.last = { ltv_visits: last(S.visits), ltv_enquiries: last(S.enquiries), ltv_funders: S.funders.reduce((m, r) => (r.updated_at || '') > m ? r.updated_at : m, '') };
+}
+function renderTab() { ({ overview: tabOverview, trends: () => insPage('trends'), places: () => insPage('places'), funders: tabFunders, enquiries: tabEnquiries, settings: tabSettings })[S.tab](); }
+
+/* ---------- insight kit ---------- */
+const MEASURES = {
+  visits: { label: 'Page visits', src: 'visits', val: () => 1 },
+  visitors: { label: 'Visitors', src: 'visits', distinct: true },
+  enquiries: { label: 'Enquiries', src: 'enquiries', val: () => 1 },
+  people: { label: 'People in group requests', src: 'enquiries', val: r => +r.group_size || 0 },
+  schools: { label: 'School trip requests', src: 'enquiries', val: r => r.kind === 'school' ? 1 : 0 },
+  support: { label: 'Support page visits', src: 'visits', val: r => r.area === 'support' ? 1 : 0 }
+};
+const SPLITS = { area: ['Area of the village', 'visits'], country: ['Country', 'both'], city: ['City', 'visits'], lang: ['Language', 'visits'], kind: ['Enquiry type', 'enquiries'] };
+const splitsFor = m => Object.entries(SPLITS).filter(([, [, s]]) => s === 'both' || s === MEASURES[m].src);
+function labelOf(g, k) { if (k == null || k === '') return 'Not given'; return g === 'area' ? AREAS[k] || k : g === 'lang' ? LANGS[k] || k : g === 'kind' ? KINDS[k] || k : k; }
+function win(days) {
+  const end = Date.now(); if (!days) { const first = [...S.visits, ...S.enquiries].reduce((m, r) => Math.min(m, +new Date(r.created_at)), end); days = Math.max(7, Math.ceil((end - first) / 864e5) + 1); return { from: end - days * 864e5, to: end, n: days, pfrom: null, life: true }; }
+  return { from: end - days * 864e5, to: end, n: days, pfrom: end - 2 * days * 864e5, life: false };
+}
+const inWin = (r, a, b) => { const t = +new Date(r.created_at); return t >= a && t < b; };
+function rowsFor(m, filters) { return S[MEASURES[m].src].filter(r => Object.entries(filters || {}).every(([k, v]) => String(r[k] ?? '') === v)); }
+function measure(m, rows) { const M = MEASURES[m]; return M.distinct ? new Set(rows.map(r => r.device_id)).size : rows.reduce((a, r) => a + M.val(r), 0); }
+function series(m, rows, w) { const M = MEASURES[m]; const b = Array.from({ length: w.n }, () => []); rows.forEach(r => { const i = Math.floor((+new Date(r.created_at) - w.from) / 864e5); if (i >= 0 && i < w.n) b[i].push(r); }); return b.map(x => measure(m, x)); }
+function compute(m, g, days, filters) {
+  const w = win(days), rows = rowsFor(m, filters), cur = rows.filter(r => inWin(r, w.from, w.to)), prev = w.life ? [] : rows.filter(r => inWin(r, w.pfrom, w.from));
+  const groups = new Map(); cur.forEach(r => { const k = r[g] ?? ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+  const out = [...groups].map(([k, rs]) => ({ k, cur: measure(m, rs), prev: w.life ? null : measure(m, prev.filter(r => (r[g] ?? '') === k)), s: series(m, rs, w) })).filter(x => x.cur > 0).sort((a, b) => b.cur - a.cur);
+  return { w, total: measure(m, cur), ptotal: w.life ? null : measure(m, prev), s: series(m, cur, w), groups: out };
+}
+function chg(t, p, life) { if (life || p == null) return '<span class="life">Lifetime</span>'; if (!p) return t ? '<span class="chg up">new</span>' : '<span class="chg">no change</span>'; const d = Math.round(100 * (t - p) / p); return `<span class="chg ${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : ''} ${Math.abs(d)}% vs previous</span>`; }
+function sparkBars(vals) { const n = vals.length, mx = Math.max(1, ...vals), w = 300 / n; return `<svg viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true">${vals.map((v, i) => `<rect x="${(i * w).toFixed(2)}" y="${(46 - 44 * v / mx).toFixed(2)}" width="${Math.max(.6, w - .8).toFixed(2)}" height="${(44 * v / mx).toFixed(2)}" rx="1"/>`).join('')}</svg>`; }
+const PERIODS = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '12 months'], [0, 'All time']];
+const periodSel = (id, v) => `<select class="f" id="${id}" style="width:auto">${PERIODS.map(([d, l]) => `<option value="${d}" ${+v === d ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+const COLORS = ['var(--acc)', '#4aa3c7', '#8fbf5a', '#c76aa6', '#d9c34a', '#9a8cff'];
+function lineChart(lines, w) {
+  const W = 640, H = 210, L = 34, B = 22, mx = Math.max(1, ...lines.flatMap(l => l.s)), n = w.n, x = i => L + (W - L - 8) * (n === 1 ? .5 : i / (n - 1)), y = v => 8 + (H - B - 8) * (1 - v / mx);
+  const ticks = [0, .5, 1].map(f => Math.round(mx * f)), dates = [0, Math.floor(n / 2), n - 1].map(i => [i, new Date(w.from + i * 864e5).toLocaleDateString([], { month: 'short', day: 'numeric' })]);
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart">${ticks.map(t => `<line class="gl" x1="${L}" x2="${W - 8}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L - 6}" y="${y(t) + 3}" text-anchor="end">${nf(t)}</text>`).join('')}${dates.map(([i, d]) => `<text class="ax" x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(d)}</text>`).join('')}
+  ${lines[0] ? `<path class="ar" d="M${x(0)},${y(0)} ${lines[0].s.map((v, i) => `L${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')} L${x(n - 1)},${y(0)}Z"/>` : ''}${lines.map((l, j) => `<path class="ln" stroke="${COLORS[j % COLORS.length]}" d="${l.s.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}"/>`).join('')}<line class="cur" id="cur" x1="0" x2="0" y1="8" y2="${H - B}" hidden/></svg>`;
+}
+function wireHover(box, lines, w) {
+  const svg = box.querySelector('.ch'), tip = box.querySelector('.tip'); if (!svg) return;
+  svg.onpointermove = e => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 640, i = Math.max(0, Math.min(w.n - 1, Math.round((px - 34) / (640 - 42) * (w.n - 1)))), xx = 34 + (640 - 42) * (w.n === 1 ? .5 : i / (w.n - 1));
+    const c = svg.querySelector('#cur'); c.removeAttribute('hidden'); c.setAttribute('x1', xx); c.setAttribute('x2', xx);
+    tip.hidden = false; tip.style.left = Math.max(60, Math.min(r.width - 60, xx / 640 * r.width)) + 'px';
+    tip.innerHTML = `<b>${esc(new Date(w.from + i * 864e5).toLocaleDateString([], { dateStyle: 'medium' }))}</b>${lines.map((l, j) => `<div><i style="background:${COLORS[j % COLORS.length]}"></i>${esc(l.name)}<b>${nf(l.s[i])}</b></div>`).join('')}`; };
+  svg.onpointerleave = () => { tip.hidden = true; svg.querySelector('#cur').setAttribute('hidden', ''); };
+}
+function zwMap(points, unit) {
+  const W = 420, H = 360, X = lo => 20 + (lo - 25) * (W - 40) / 8.2, Y = la => 20 + (-15.5 - la) * (H - 40) / 7;
+  const mx = Math.max(1, ...points.map(p => p.v));
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of Zimbabwe with ${esc(unit)} by city (simplified outline)"><path class="land" d="M${ZW.map(([a, b]) => X(a).toFixed(1) + ',' + Y(b).toFixed(1)).join(' L')}Z"/>
+  ${points.filter(p => CITY_LL[p.k]).map(p => { const [lo, la] = CITY_LL[p.k]; return `<circle cx="${X(lo).toFixed(1)}" cy="${Y(la).toFixed(1)}" r="${(4 + 18 * Math.sqrt(p.v / mx)).toFixed(1)}"><title>${esc(p.k)}: ${nf(p.v)} ${esc(unit)}</title></circle>`; }).join('')}
+  ${SITES.map(([n, lo, la]) => `<rect class="plot" x="${X(lo) - 4}" y="${Y(la) - 4}" width="8" height="8" transform="rotate(45 ${X(lo)} ${Y(la)})"><title>${esc(n)}</title></rect>`).join('')}
+  <text class="ax" x="${X(31.13) + 10}" y="${Y(-17.62) - 8}" style="fill:var(--text);font-size:11px">Domboshava</text></svg>`;
+}
+
+/* ---------- Trends and Places (drill-down) ---------- */
+function insPage(tab) {
+  const st = S['dr_' + tab] = S['dr_' + tab] || { m: 'visits', g: tab === 'places' ? 'country' : 'area', days: S.days, f: {} };
+  $('#main').innerHTML = `<div class="ins"><h2>${tab === 'places' ? 'Places' : 'Trends'}</h2><p class="muted" style="margin-top:-8px">${tab === 'places' ? 'Where visitors and enquiries come from. Click a country to see its cities.' : 'Pick a measure, split it, pick a period. Click a row to zoom in.'}</p><div id="dr"></div></div>`;
+  drill($('#dr'), tab);
+}
+function drill(box, tab) {
+  const st = S['dr_' + tab]; if (!splitsFor(st.m).some(([k]) => k === st.g)) st.g = splitsFor(st.m)[0][0];
+  const r = compute(st.m, st.g, st.days, st.f), top = r.groups.slice(0, 5), lines = [{ name: 'All', s: r.s }, ...top.map(t => ({ name: labelOf(st.g, t.k), s: t.s }))];
+  const pts = MEASURES[st.m].src === 'visits' ? (st.g === 'city' ? r.groups : compute(st.m, 'city', st.days, st.f).groups).map(x => ({ k: x.k, v: x.cur })) : [];
+  box.innerHTML = `<div class="card"><div class="row dctl"><label>Measure<br><select class="f" id="dm">${Object.entries(MEASURES).map(([k, v]) => `<option value="${k}" ${k === st.m ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
+  <label>Split by<br><select class="f" id="dg">${splitsFor(st.m).map(([k, [l]]) => `<option value="${k}" ${k === st.g ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Period<br>${periodSel('dp', st.days)}</label></div>
+  ${Object.keys(st.f).length ? `<div class="row" style="margin-top:10px">${Object.entries(st.f).map(([k, v]) => `<button class="chip" data-unf="${esc(k)}">${esc(SPLITS[k][0])}: ${esc(labelOf(k, v))} ✕</button>`).join('')}</div>` : ''}
+  <div class="bignum">${nf(r.total)} <small class="muted" style="font-size:14px;font-weight:500">${esc(MEASURES[st.m].label.toLowerCase())}</small></div>${chg(r.total, r.ptotal, r.w.life)}
+  <div class="chw">${lineChart(lines, r.w)}<div class="tip" hidden></div></div><div class="lg">${lines.map((l, j) => `<span><i style="background:${COLORS[j % COLORS.length]}"></i>${esc(l.name)}</span>`).join('')}</div>
+  ${tab === 'places' && pts.length ? zwMap(pts, MEASURES[st.m].label.toLowerCase()) + '<p class="muted" style="font-size:12px;margin:0">Circles: cities in Zimbabwe, sized by the measure. Diamonds: the village and the rock-art caves. Simplified outline.</p>' : ''}
+  <table class="dt"><thead><tr><th>${esc(SPLITS[st.g][0])}</th><th class="num">This period</th><th class="num">Previous</th><th class="num">Change</th></tr></thead><tbody>${r.groups.map(x => `<tr><td><button class="lk" data-k="${esc(x.k)}">${esc(labelOf(st.g, x.k))}</button></td><td class="num">${nf(x.cur)}</td><td class="num">${x.prev == null ? '—' : nf(x.prev)}</td><td class="num">${chg(x.cur, x.prev, r.w.life)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nothing in this period yet.</td></tr>'}</tbody></table></div>`;
+  wireHover(box, lines, r.w);
+  $('#dm', box).onchange = e => { st.m = e.target.value; drill(box, tab); };
+  $('#dg', box).onchange = e => { st.g = e.target.value; drill(box, tab); };
+  $('#dp', box).onchange = e => { st.days = +e.target.value; S.days = st.days; drill(box, tab); };
+  box.querySelectorAll('[data-unf]').forEach(b => b.onclick = () => { delete st.f[b.dataset.unf]; drill(box, tab); });
+  box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { st.f[st.g] = b.dataset.k; const next = { country: 'city', area: 'country', lang: 'country', kind: 'country', city: 'area' }[st.g]; if (next && splitsFor(st.m).some(([k]) => k === next) && !st.f[next]) st.g = next; drill(box, tab); });
+}
+
+/* ---------- Overview ---------- */
+function tabOverview() {
+  const w = win(S.days), tiles = ['visits', 'visitors', 'enquiries', 'schools'].map(m => ({ m, ...compute(m, 'area', S.days, {}) }));
+  const open = S.enquiries.filter(e => e.status === 'new'), ar = compute('visits', 'area', S.days, {}).groups, co = compute('visitors', 'country', S.days, {}).groups, ci = compute('visits', 'city', S.days, {}).groups;
+  const today = new Date().toISOString().slice(0, 10), nextF = S.funders.filter(f => f.next_date && f.next_date >= today).sort((a, b) => a.next_date < b.next_date ? -1 : 1)[0];
+  const live = S.funders.filter(f => ['contacted', 'applying', 'submitted'].includes(f.stage)), won = S.funders.reduce((a, f) => a + (f.stage === 'awarded' ? +f.awarded_usd || 0 : 0), 0);
+  const asked = S.funders.reduce((a, f) => a + (['applying', 'submitted'].includes(f.stage) ? +f.ask_usd || 0 : 0), 0);
+  const usd = n => 'US$' + nf(Math.round(n));
+  $('#main').innerHTML = `<div class="ins"><div class="row sp"><h2 style="margin:0">Overview</h2><label class="muted">Period ${periodSel('op', S.days)}</label></div>${S.loadErr ? `<p class="err">${esc(S.loadErr)}</p>` : ''}
+  <div class="sec">Key numbers</div><div class="tiles t4">${tiles.map(t => `<button class="kt" data-m="${t.m}"><span class="l">${esc(MEASURES[t.m].label)}</span><b>${nf(t.total)}</b>${chg(t.total, t.ptotal, t.w.life)}${sparkBars(t.s)}</button>`).join('')}</div>
+  <div class="sec">Funding</div><div class="tiles">
+  <div class="kt"><span class="l">Budget to raise</span><b>${usd(PROJECT.budget)}</b><span class="d muted">${PROJECT.huts} huts, amphitheatre, restaurant, studio</span></div>
+  <div class="kt"><span class="l">Secured</span><b>${usd(won)}</b><span class="d muted">${Math.round(100 * won / PROJECT.budget)}% of the budget</span><div class="hbar" style="grid-template-columns:1fr"><div class="b"><i style="width:${Math.min(100, 100 * won / PROJECT.budget)}%"></i></div></div></div>
+  <div class="kt"><span class="l">Funders in play</span><b>${nf(live.length)}</b><span class="d muted">${asked ? usd(asked) + ' asked in open applications' : 'of ' + S.funders.length + ' on the list'}</span></div></div>
+  <div class="sec">Highlights</div><div class="ms">
+  <div class="m"><i>▲</i><div><small>Busiest area</small>${ar[0] ? esc(labelOf('area', ar[0].k)) + ' · ' + nf(ar[0].cur) + ' visits' : '—'}</div></div>
+  <div class="m"><i>◎</i><div><small>Top country</small>${co[0] ? esc(co[0].k) + ' · ' + nf(co[0].cur) + ' visitors' : '—'}</div></div>
+  <div class="m"><i>✉</i><div><small>Enquiries waiting</small><button class="lk" data-go="enquiries">${nf(open.length)} new</button></div></div>
+  <div class="m"><i>★</i><div><small>Next funder date</small>${nextF ? `<button class="lk" data-go="funders">${esc(nextF.name)} · ${esc(nextF.next_date)}</button>` : 'None set yet'}</div></div></div>
+  <div class="sec">Top places</div><div class="geo"><div>${ci.slice(0, 8).map(c => `<div class="city"><span>${esc(c.k)}</span><b>${nf(c.cur)}</b></div>`).join('') || '<div class="none">No visits yet.</div>'}</div><div>${zwMap(ci.map(c => ({ k: c.k, v: c.cur })), 'visits')}</div></div>
+  <div class="sec">Pipeline health</div><div class="card tw"><table><thead><tr><th>Data</th><th class="num">Rows</th><th>Latest</th></tr></thead><tbody>
+  ${[['Page visits (public site)', 'ltv_visits', S.visits.length], ['Enquiries (public site)', 'ltv_enquiries', S.enquiries.length], ['Funders (back office)', 'ltv_funders', S.funders.length]].map(([l, t, n]) => `<tr><td>${l}</td><td class="num">${nf(n)}</td><td>${S.last[t] ? `<span class="pill ${Date.now() - new Date(S.last[t]) < 2 * 864e5 ? 'ok' : 'warn'}">${esc(ago(S.last[t]))}</span>` : '<span class="pill">nothing yet</span>'}</td></tr>`).join('')}</tbody></table></div>
+  <div class="row" style="margin-top:8px"><button class="btn sec" id="csvv">Download visits CSV</button><button class="btn sec" id="csve">Download enquiries CSV</button></div>
+  <p class="muted" style="font-size:12px">Visits are counted once per page and device; no IP addresses are stored. ${S.demo ? 'Sample numbers in this preview are made up.' : ''}</p></div>`;
+  $('#op').onchange = e => { S.days = +e.target.value; tabOverview(); };
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.dr_trends = { m: b.dataset.m, g: MEASURES[b.dataset.m].src === 'enquiries' ? 'kind' : 'area', days: S.days, f: {} }; go('trends'); });
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+  $('#csvv').onclick = () => downloadCSV('ltv_visits.csv', S.visits); $('#csve').onclick = () => downloadCSV('ltv_enquiries.csv', S.enquiries);
+}
+function downloadCSV(name, rows) {
+  if (!rows.length) return toast('Nothing to export.'); const cols = Object.keys(rows[0]);
+  const cell = v => { let s = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[cols.join(','), ...rows.map(r => cols.map(c => cell(r[c])).join(','))].join('\n')], { type: 'text/csv' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function ask(title, help, value = '') {
+  return new Promise(res => { const d = $('#dlg'); $('#dlgt').textContent = title; $('#dlgh').textContent = help; $('#dlgx').value = value; d.returnValue = ''; d.onclose = () => res(d.returnValue === 'ok' ? $('#dlgx').value.trim() : null); d.showModal(); $('#dlgx').focus(); });
+}
+
+/* ---------- Funders (pipeline) ---------- */
+const usd0 = n => n == null || n === '' ? '—' : 'US$' + nf(n);
+async function saveFunder(f, patch) {
+  if (!canEdit()) return toast('Only editors can change the pipeline.');
+  if (!S.demo) { const { error } = await sb.from('ltv_funders').update(patch).eq('id', f.id); if (error) return toast(msg(error)); }
+  Object.assign(f, patch, { updated_at: new Date().toISOString() }); toast(S.demo ? 'Changed in this preview only.' : 'Saved.'); tabFunders();
+}
+function tabFunders() {
+  const ff = S.ff, list = S.funders.filter(f => (!ff.arm || f.arm === ff.arm) && (!ff.stage || f.stage === ff.stage)).sort((a, b) => a.rank - b.rank);
+  const by = k => S.funders.filter(f => f.stage === k).length, arms = [...new Set(S.funders.map(f => f.arm))];
+  const stack = S.funders.filter(f => f.default_in_stack), sum = (a, k) => a.reduce((t, f) => t + (+f[k] || 0), 0);
+  const armMax = a => sum(stack.filter(f => f.arm === a), 'max_usd'), armRange = { 'Heritage trust': PROJECT.heritage, 'Hospitality enterprise': PROJECT.enterprise };
+  $('#main').innerHTML = `<div class="ins"><h2>Funders</h2><p class="muted" style="margin-top:-8px">${S.funders.length} funders merged from your three rankings, best fit first. Move each one along the pipeline as you work it.</p>
+  <div class="tiles t4" style="grid-template-columns:repeat(auto-fit,minmax(96px,1fr))">${STAGES.map(([k, l]) => `<button class="kt" data-st="${k}" style="min-height:84px" aria-pressed="${ff.stage === k}"><span class="l">${l}</span><b>${by(k)}</b></button>`).join('')}</div>
+  <div class="sec">Capital stack (default picks)</div><div class="card">${Object.entries(armRange).map(([a, [lo, hi]]) => { const m = armMax(a); return `<div class="hbar"><span class="t">${esc(a)}</span><div class="b"><i style="width:${Math.min(100, 100 * m / hi)}%"></i></div><span class="v">${Math.round(100 * m / hi)}%</span></div><p class="muted" style="margin:0 0 8px;font-size:12px">Best case ${usd0(m)} from ${stack.filter(f => f.arm === a).map(f => esc(f.name.split(' (')[0])).join(', ') || 'nobody yet'} · target ${usd0(lo)}–${usd0(hi)}</p>`; }).join('')}
+  <p class="muted" style="margin:0;font-size:12px">Ceilings only (each funder's top ticket); real awards are usually lower. Funders with no stated ceiling count as zero.</p></div>
+  <div class="row" style="margin:14px 0"><select class="f" id="fa" style="width:auto"><option value="">All arms</option>${arms.map(a => `<option ${a === ff.arm ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select>${ff.stage ? `<button class="chip" id="fsx">Stage: ${esc(stageName(ff.stage))} ✕</button>` : ''}<span class="sp" style="flex:1"></span><button class="btn sec" id="fcsv">Download CSV</button></div>
+  <div class="card tw"><table><thead><tr><th class="num">#</th><th>Funder</th><th>Ticket</th><th>Arm</th><th>Deadline</th><th>Stage</th><th class="num">Ask / won</th><th>Next step</th></tr></thead><tbody>
+  ${list.map(f => `<tr><td class="num">${f.rank}</td><td><b>${esc(f.name)}</b><br><span class="muted" style="font-size:12px">${esc(f.kind)} · strings: ${esc(f.strings_label)}${(f.repayable) ? ' · <span class="pill warn">repayable</span>' : ''}</span>${f.flag ? `<br><span class="pill warn" title="${esc(f.flag)}">check</span> <span class="muted" style="font-size:12px">${esc(f.flag)}</span>` : ''}<br>${/^https:\/\//.test(f.link || '') ? `<a href="${esc(f.link)}" target="_blank" rel="noopener noreferrer" style="font-size:12px">Website</a>` : ''}</td>
+  <td style="font-size:12px">${esc(f.ticket)}</td><td style="font-size:12px">${esc(f.arm)}</td><td style="font-size:12px">${esc(f.deadline)}</td>
+  <td><select class="f" data-stage="${esc(f.id)}" style="width:auto" ${canEdit() ? '' : 'disabled'}>${STAGES.map(([k, l]) => `<option value="${k}" ${k === f.stage ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+  <td class="num"><button class="lk" data-ask="${esc(f.id)}">${f.stage === 'awarded' ? usd0(f.awarded_usd) : usd0(f.ask_usd)}</button></td>
+  <td style="font-size:12px"><button class="lk" data-next="${esc(f.id)}">${esc(f.next_step || 'Add…')}</button>${f.next_date ? `<br><span class="muted">${esc(f.next_date)}</span>` : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">No funders match.</td></tr>'}</tbody></table></div></div>`;
+  const byId = id => S.funders.find(f => f.id === id);
+  document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { ff.stage = ff.stage === b.dataset.st ? '' : b.dataset.st; tabFunders(); });
+  const x = $('#fsx'); if (x) x.onclick = () => { ff.stage = ''; tabFunders(); };
+  $('#fa').onchange = e => { ff.arm = e.target.value; tabFunders(); };
+  $('#fcsv').onclick = () => downloadCSV('ltv_funders.csv', S.funders);
+  document.querySelectorAll('[data-stage]').forEach(s => s.onchange = () => saveFunder(byId(s.dataset.stage), { stage: s.value }));
+  document.querySelectorAll('[data-ask]').forEach(b => b.onclick = async () => { const f = byId(b.dataset.ask), won = f.stage === 'awarded';
+    const v = await ask(won ? 'Amount awarded (US$)' : 'Amount asked (US$)', f.name, String((won ? f.awarded_usd : f.ask_usd) ?? '')); if (v == null) return;
+    const n = v === '' ? null : Math.round(+v.replace(/[^0-9.]/g, '')); if (v !== '' && !(n >= 0)) return toast('Type a number, for example 50000.'); saveFunder(f, won ? { awarded_usd: n } : { ask_usd: n }); });
+  document.querySelectorAll('[data-next]').forEach(b => b.onclick = async () => { const f = byId(b.dataset.next);
+    const v = await ask('Next step', 'One line, then an optional date at the end as YYYY-MM-DD. Example: Ask Segal partner for intro 2026-12-15', [f.next_step, f.next_date].filter(Boolean).join(' ')); if (v == null) return;
+    const m = v.match(/(\d{4}-\d{2}-\d{2})\s*$/); saveFunder(f, { next_step: (m ? v.slice(0, m.index) : v).trim().slice(0, 300), next_date: m ? m[1] : null }); });
+}
+
+/* ---------- Enquiries (moderation) ---------- */
+async function setEnq(e, patch) {
+  if (!canEdit()) return toast('Only editors can change enquiries.');
+  if (!S.demo) { const { error } = await sb.from('ltv_enquiries').update(patch).eq('id', e.id); if (error) return toast(msg(error)); }
+  Object.assign(e, patch); renderNav(); tabEnquiries();
+}
+function tabEnquiries() {
+  const ef = S.ef, list = S.enquiries.filter(e => (ef.status === 'open' ? e.status === 'new' : !ef.status || e.status === ef.status) && (!ef.kind || e.kind === ef.kind)).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
+  $('#main').innerHTML = `<h2>Enquiries</h2><p class="muted" style="margin-top:-8px">Messages from the public site: visits, school trips, bookings, partners. Reply by email, then mark it replied.</p>
+  <div class="row" style="margin-bottom:12px"><select class="f" id="es" style="width:auto">${[['open', 'New'], ['', 'All'], ['replied', 'Replied'], ['closed', 'Closed'], ['hidden', 'Hidden (spam)']].map(([k, l]) => `<option value="${k}" ${k === ef.status ? 'selected' : ''}>${l}</option>`).join('')}</select><select class="f" id="ek" style="width:auto"><option value="">All types</option>${Object.entries(KINDS).map(([k, l]) => `<option value="${k}" ${k === ef.kind ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  ${list.map(e => `<div class="card"><div class="row sp"><b>${esc(e.name)}${sampleTag(e)}</b><span class="muted" style="font-size:12px">${esc(fmtDate(e.created_at))}</span></div>
+  <div class="row" style="margin:6px 0"><span class="pill">${esc(KINDS[e.kind] || e.kind)}</span>${e.group_size ? `<span class="pill">${nf(e.group_size)} people</span>` : ''}${e.preferred_date ? `<span class="pill">${esc(e.preferred_date)}</span>` : ''}<span class="pill ${e.status === 'new' ? 'warn' : e.status === 'replied' ? 'ok' : ''}">${esc(e.status)}</span>${e.country ? `<span class="muted" style="font-size:12px">${esc(e.country)}</span>` : ''}</div>
+  <p style="margin:6px 0;white-space:pre-wrap">${esc(e.message)}</p>${e.reply ? `<p class="muted" style="font-size:12px;margin:4px 0">Note: ${esc(e.reply)}</p>` : ''}
+  <div class="row">${/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.email || '') ? `<a class="btn sm" href="mailto:${esc(e.email)}?subject=${encodeURIComponent('Let Them Cultural Village')}">Email ${esc(e.email)}</a>` : ''}${canEdit() ? `<button class="btn sec sm" data-e="${esc(e.id)}" data-s="replied">Mark replied</button><button class="btn sec sm" data-e="${esc(e.id)}" data-s="closed">Close</button><button class="btn sec sm" data-e="${esc(e.id)}" data-note>Add note</button><button class="btn bad sm" data-e="${esc(e.id)}" data-s="hidden">Hide as spam</button>` : ''}</div></div>`).join('') || '<div class="card muted">Nothing here.</div>'}`;
+  $('#es').onchange = e => { ef.status = e.target.value; tabEnquiries(); }; $('#ek').onchange = e => { ef.kind = e.target.value; tabEnquiries(); };
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = async () => { const e = S.enquiries.find(x => x.id == b.dataset.e);
+    if (b.hasAttribute('data-note')) { const v = await ask('Note for the team', 'Only the team sees this.', e.reply || ''); if (v != null) setEnq(e, { reply: v.slice(0, 2000) }); } else setEnq(e, { status: b.dataset.s }); });
+}
+
+/* ---------- Settings ---------- */
+function tabSettings() {
+  const owner = S.role === 'owner';
+  $('#main').innerHTML = `<h2>Settings</h2>
+  <div class="card" id="team"><h3>Team</h3><p class="muted">Loading…</p></div>
+  <div class="card" id="sec"><h3>Sign-in methods</h3><p class="muted">Loading…</p></div>
+  <form class="card" id="cp"><h3>Change password</h3><div class="row"><input class="f" id="np" type="password" autocomplete="new-password" minlength="8" placeholder="New password (8+ characters)" style="flex:1;min-width:200px" required><button class="btn" type="submit">Update</button></div></form>
+  <div class="card"><h3>Appearance</h3><p class="muted" style="margin:0">The round button cycles Light → Dark → Auto (Auto follows your device). Warm adds an amber layer for night work. Both are saved in this browser.</p></div>
+  <div class="card"><h3>Safety checklist</h3><ul class="muted" style="margin:0;padding-left:18px"><li>This page uses only the publishable key. Never put the service_role key in any file.</li><li>After the owner account exists, turn OFF “Allow new users to sign up” in Supabase → Authentication → Sign In / Providers.</li><li>Viewers can read everything; editors can also move funders and answer enquiries; only the owner can change the team.</li><li>Enquiry emails and names are visible only to the team; the public site can add enquiries but never read them.</li></ul></div>`;
+  $('#cp').onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: $('#np').value }); if (error) toast(msg(error)); else { toast('Password updated.'); $('#np').value = ''; } };
+  if (S.demo) { $('#team').innerHTML = '<h3>Team</h3><p class="muted">In the live back office the owner adds people here by email (viewer, editor or owner).</p>'; $('#sec').innerHTML = '<h3>Sign-in methods</h3><p class="muted">Link Google, Microsoft, Apple, Yahoo or a passkey here once you are signed in for real.</p>'; $('#cp').onsubmit = e => { e.preventDefault(); toast('Not in the preview.'); }; return; }
+  renderTeam(owner); renderSecurity();
+}
+async function renderTeam(owner) {
+  const box = $('#team'); const { data, error } = await sb.rpc('ltv_admin_team'); if (!$('#team')) return;
+  const missing = error && /ltv_admin_team|ltv_admin_grant|schema cache|does not exist|PGRST202/i.test(error.message || '');
+  box.innerHTML = `<h3>Team</h3>${missing ? '<p class="muted">The team functions are missing: run <b>supabase/schema.sql</b> in the Supabase SQL editor (paste its contents, press Run), then reload this tab.</p>' : error ? `<p class="err">${esc(msg(error))}</p>` :
+    (data || []).map(m => `<div class="idrow"><b>${esc(m.email)}</b><span class="pill ${m.role === 'owner' ? 'ok' : ''}">${esc(m.role)}</span><span class="muted">since ${esc(new Date(m.since).toLocaleDateString())}</span></div>`).join('')}
+  ${owner && !missing ? `<form id="af" style="margin-top:12px"><p class="muted" style="margin:0 0 8px">They create an account on the sign-in page first; then enter the same email here.</p><div class="row"><input class="f" id="ae" type="email" placeholder="email@example.org" style="flex:1;min-width:200px" required><select class="f" id="ar" style="width:auto"><option value="editor">Editor</option><option value="viewer">Viewer</option><option value="owner">Owner</option></select><button class="btn" type="submit">Add to team</button></div></form>` : owner ? '' : '<p class="muted" style="margin:8px 0 0">Only the owner can add people.</p>'}`;
+  const af = $('#af'); if (af) af.onsubmit = async e => { e.preventDefault(); const { data: r, error: er } = await sb.rpc('ltv_admin_grant', { p_email: $('#ae').value.trim(), p_role: $('#ar').value });
+    if (er) return toast(msg(er)); if (r === 'no_account') return toast('No account with that email yet. Ask them to press Create account first.'); toast('Added as ' + r + '.'); renderTeam(owner); };
+}
+async function renderSecurity() {
+  const box = $('#sec'); if (!box) return;
+  const ids = await sb.auth.getUserIdentities().then(r => (r.data && r.data.identities) || []).catch(() => []);
+  let pks = []; try { const r = await sb.auth.passkey.list(); const d = r.data; pks = Array.isArray(d) ? d : (d && d.passkeys) || []; } catch (e) { pks = null; }
+  if (!$('#sec')) return;
+  const have = new Set(ids.map(i => i.provider === 'custom:yahoo' || i.provider === 'yahoo' ? 'custom:yahoo' : i.provider));
+  box.innerHTML = `<h3>Sign-in methods</h3><p class="muted" style="margin-top:0">Link more ways into this same account. Your email and password keep working.</p>
+  ${ids.map(i => `<div class="idrow"><b>${esc(i.provider === 'email' ? 'Email and password' : provName(i.provider))}</b><span class="muted">${esc((i.identity_data && i.identity_data.email) || '')}</span>${ids.length > 1 ? `<button class="btn bad sm" data-unlink="${esc(i.identity_id)}" type="button">Unlink</button>` : ''}</div>`).join('') || '<p class="muted">No linked methods found.</p>'}
+  <div class="sso" style="margin-top:10px">${PROVIDERS.filter(p => !have.has(p[0])).map(p => `<button class="btn sec" type="button" data-link="${p[0]}">${p[2]}Link ${p[1]}</button>`).join('')}</div>
+  <h3 style="margin-top:16px">Passkeys</h3>
+  ${pks === null ? '<p class="muted">Passkeys are not available on this project yet (enable them in Supabase → Authentication → Passkeys).</p>' : (pks.map(k => `<div class="idrow"><b>${esc(k.friendly_name || 'Passkey')}</b><span class="muted">${k.last_used_at ? 'used ' + esc(new Date(k.last_used_at).toLocaleDateString()) : 'not used yet'}</span><button class="btn sec sm" data-pkr="${esc(k.id)}" type="button">Rename</button><button class="btn bad sm" data-pkd="${esc(k.id)}" type="button">Delete</button></div>`).join('') || '<p class="muted">No passkeys yet.</p>') + '<div class="row" style="margin-top:8px"><button class="btn" id="pkadd" type="button">Add a passkey on this device</button></div>'}
+  <p class="err" id="sec-n"></p>`;
+  const note = t => { $('#sec-n').textContent = t || ''; };
+  box.onclick = async e => { const b = e.target.closest('button'); if (!b) return;
+    try {
+      if (b.dataset.link) { const m = await oauthGo(b.dataset.link, true); if (m) note(m + ' (Linking also needs “Allow manual linking” on in Supabase → Authentication → Sign In / Providers.)'); }
+      else if (b.dataset.unlink) { if (!confirm('Unlink this sign-in method?')) return; const id = ids.find(i => i.identity_id === b.dataset.unlink); const { error } = await sb.auth.unlinkIdentity(id); if (error) note(msg(error)); else renderSecurity(); }
+      else if (b.id === 'pkadd') { const { error } = await sb.auth.registerPasskey(); if (error) note(msg(error)); else { toast('Passkey added.'); renderSecurity(); } }
+      else if (b.dataset.pkd) { if (!confirm('Delete this passkey?')) return; const { error } = await sb.auth.passkey.delete({ passkeyId: b.dataset.pkd }); if (error) note(msg(error)); else renderSecurity(); }
+      else if (b.dataset.pkr) { const n = await ask('Name this passkey', 'For example “Harare laptop”.'); if (!n) return; const { error } = await sb.auth.passkey.update({ passkeyId: b.dataset.pkr, friendlyName: n.slice(0, 60) }); if (error) note(msg(error)); else renderSecurity(); }
+    } catch (er) { note(plain(er.name || er.message)); } };
+}
+
+boot();
+})();
+</script>
+</body>
+</html>
