@@ -6,5 +6,5 @@ window.LTVBO_CONFIG = {
   supabaseUrl: "https://gblsmggzvpkrebvpjlzj.supabase.co",
   supabaseKey: "sb_publishable_IBY1vRy9HyLzfHalWcxzTw_80-4vzBr",
   passkeys: true,                                         // set false to hide passkey buttons
-  publicSiteUrl: "https://matokipedo.github.io/ltvsmf/"   // "View public site" button
+  publicSiteUrl: "https://matokipedo.github.io/ltvsmf/site/"   // "View public site" button (the funder page is at /ltvsmf/)
 };
